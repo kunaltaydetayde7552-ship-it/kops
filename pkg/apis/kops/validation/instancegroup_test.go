@@ -316,6 +316,24 @@ func TestValidNodeLabels(t *testing.T) {
 	}
 }
 
+func TestValidKubeletNodeLabels(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		labels   map[string]string
+		expected []string
+	}{
+		{name: "valid", labels: map[string]string{"example.com/team": "platform-team"}},
+		{name: "invalid value", labels: map[string]string{"example.com/team": "platform team"}, expected: []string{"Invalid value::spec.kubelet.nodeLabels"}},
+		{name: "invalid key", labels: map[string]string{"example.com/team/foo": "platform-team"}, expected: []string{"Invalid value::spec.kubelet.nodeLabels"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			ig := createMinimalInstanceGroup()
+			ig.Spec.Kubelet = &kops.KubeletConfigSpec{NodeLabels: test.labels}
+			testErrors(t, test.name, ValidateInstanceGroup(ig, nil, true), test.expected)
+		})
+	}
+}
+
 func TestValidateInstanceGroupUpdate(t *testing.T) {
 	grid := []struct {
 		desc     string
