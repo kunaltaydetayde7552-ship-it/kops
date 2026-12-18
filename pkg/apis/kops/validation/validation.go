@@ -1136,9 +1136,7 @@ func validateKubelet(k *kops.KubeletConfigSpec, c *kops.Cluster, kubeletPath *fi
 			allErrs = append(allErrs, IsValidValue(kubeletPath.Child("cgroupDriver"), &k.CgroupDriver, []string{"systemd", "cgroupfs"})...)
 		}
 
-		if k.KubeAPIBurst != nil && *k.KubeAPIBurst < 0 {
-			allErrs = append(allErrs, field.Invalid(kubeletPath.Child("kubeAPIBurst"), *k.KubeAPIBurst, "kubeAPIBurst cannot be negative"))
-		}
+		allErrs = append(allErrs, validateKubeAPIBurst(k, kubeletPath)...)
 
 		if k.Packages != nil {
 			allErrs = append(allErrs, validateKubeletPackagesConfig(k.Packages, kubeletPath.Child("packages"))...)
@@ -1147,6 +1145,16 @@ func validateKubelet(k *kops.KubeletConfigSpec, c *kops.Cluster, kubeletPath *fi
 		allErrs = append(allErrs, validateTaints(k.Taints, kubeletPath.Child("taints"))...)
 	}
 	return allErrs
+}
+
+// validateKubeAPIBurst rejects values that would make kubelet fail during startup.
+// It is shared by cluster and instance-group validation so both entry points
+// enforce the same numeric constraint.
+func validateKubeAPIBurst(k *kops.KubeletConfigSpec, kubeletPath *field.Path) field.ErrorList {
+	if k != nil && k.KubeAPIBurst != nil && *k.KubeAPIBurst < 0 {
+		return field.ErrorList{field.Invalid(kubeletPath.Child("kubeAPIBurst"), *k.KubeAPIBurst, "kubeAPIBurst cannot be negative")}
+	}
+	return nil
 }
 
 func validateNetworking(cluster *kops.Cluster, v *kops.NetworkingSpec, fldPath *field.Path, strict bool, providerConstraints *cloudProviderConstraints) field.ErrorList {

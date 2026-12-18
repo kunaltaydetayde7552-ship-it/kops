@@ -97,6 +97,27 @@ func TestValidateInstanceProfile(t *testing.T) {
 	}
 }
 
+func TestValidateInstanceGroupRejectsNegativeKubeAPIBurst(t *testing.T) {
+	ig := &kops.InstanceGroup{
+		ObjectMeta: v1.ObjectMeta{Name: "nodes"},
+		Spec: kops.InstanceGroupSpec{
+			Kubelet: &kops.KubeletConfigSpec{KubeAPIBurst: new(int32(-1))},
+		},
+	}
+
+	errs := ValidateInstanceGroup(ig, nil, false)
+	found := false
+	for _, err := range errs {
+		if err.Type == field.ErrorTypeInvalid && err.Field == "spec.kubelet.kubeAPIBurst" {
+			found = true
+			break
+		}
+	}
+	if !found {
+		t.Fatalf("ValidateInstanceGroup() errors = %v, want invalid spec.kubelet.kubeAPIBurst", errs)
+	}
+}
+
 func TestValidMasterInstanceGroup(t *testing.T) {
 	grid := []struct {
 		Cluster        *kops.Cluster
